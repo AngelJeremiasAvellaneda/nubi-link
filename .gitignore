@@ -1,0 +1,9 @@
+node_modules
+.next
+next-env.d.ts
+data/
+.vercel
+.env
+.env.*
+!.env.example
+/DEPLOYMENT_PRIVATE.md
