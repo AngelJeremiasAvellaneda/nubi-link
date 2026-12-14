@@ -1,7 +1,7 @@
 "use client";
 
 import QRCode from "qrcode";
-import Image from "next/image";
+import NextImage from "next/image";
 import { signIn, signOut, useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import logoNubi from "./Assets/LogoNubi.png";
@@ -475,7 +475,7 @@ export default function Home() {
       <div className="desktop-grid" aria-hidden="true" />
       <header className="topbar">
         <a className="brand" href="#" aria-label="Nubi.link, inicio">
-          <Image className="brand-logo" src={logoNubi} alt="" width={48} height={48} priority />
+          <NextImage className="brand-logo" src={logoNubi} alt="" width={48} height={48} priority />
           <span>NUBI<span className="brand-light">.LINK</span></span>
         </a>
         <div className="topbar-right">
@@ -741,7 +741,7 @@ export default function Home() {
         })}</div> : <div className="empty-library"><span>✧</span><strong>{ownerId ? "Tu historia empieza con un QR." : "Inicia sesión para guardar tus QR."}</strong><p>{ownerId ? "Crea tu primer código y aquí verás cuántas personas lo descubren." : "Entra con Google para crear tu biblioteca personal."}</p>{!ownerId && <button type="button" className="empty-login-button" onClick={openLogin}>Entrar con Google</button>}</div>}
       </section>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><Image className="brand-logo" src={logoNubi} alt="" width={32} height={32} /><span>NUBI<span className="brand-light">.LINK</span></span></a><span>HECHO CON CARIÑO Y MUCHOS PÍXELES <span className="footer-heart">✦</span></span><span>Los QR no caducan por fecha si mantienes sus datos en el servidor.</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><NextImage className="brand-logo" src={logoNubi} alt="" width={32} height={32} /><span>NUBI<span className="brand-light">.LINK</span></span></a><span>HECHO CON CARIÑO Y MUCHOS PÍXELES <span className="footer-heart">✦</span></span><span>Los QR no caducan por fecha si mantienes sus datos en el servidor.</span></footer>
 
       {loginOpen && (
         <div
