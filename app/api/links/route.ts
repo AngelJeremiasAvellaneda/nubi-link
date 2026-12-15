@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Solicitud no válida." }, { status: 400 });
   }
-  const { targetUrl, expiresInDays } = body as Record<string, unknown>;
+  const { targetUrl, expiresInDays, name } = body as Record<string, unknown>;
   if (typeof targetUrl !== "string" || targetUrl.length > 2048) {
     return NextResponse.json({ error: "Ingresa un enlace de hasta 2048 caracteres." }, { status: 400 });
   }
@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
   if (expiresAt === undefined) {
     return NextResponse.json({ error: "El vencimiento debe ser entre 1 y 3650 días." }, { status: 400 });
   }
-  const link = await createLink(ownerId, parsedUrl.toString(), expiresAt);
+  const linkName = typeof name === "string" ? name.slice(0, 100) : "";
+  const link = await createLink(ownerId, linkName, parsedUrl.toString(), expiresAt);
   const { ownerId: _ownerId, ...publicLink } = link;
   return NextResponse.json(publicLink, { status: 201 });
 }

@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 export type QrLink = {
   id: string;
   ownerId: string;
+  name: string;
   targetUrl: string;
   createdAt: string;
   expiresAt: string | null;
@@ -44,6 +45,7 @@ function mapLink(row: Record<string, unknown>): QrLink {
   return {
     id: readString(row, "id"),
     ownerId: readString(row, "ownerId"),
+    name: typeof row.name === "string" ? row.name : "",
     targetUrl: readString(row, "targetUrl"),
     createdAt: toIsoString(row.createdAt),
     expiresAt: expiresAt === null ? null : toIsoString(expiresAt),
@@ -54,8 +56,10 @@ function mapLink(row: Record<string, unknown>): QrLink {
 
 export async function listLinks(ownerId: string): Promise<QrLink[]> {
   const sql = getDatabase();
+  // Idempotent migration: add name column if it doesn't exist
+  await sql`ALTER TABLE qr_links ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''`;
   const rows = await sql`
-    SELECT id, owner_id AS "ownerId", target_url AS "targetUrl",
+    SELECT id, owner_id AS "ownerId", name, target_url AS "targetUrl",
            created_at AS "createdAt", expires_at AS "expiresAt",
            scans, last_scanned_at AS "lastScannedAt"
     FROM qr_links
@@ -68,7 +72,7 @@ export async function listLinks(ownerId: string): Promise<QrLink[]> {
 export async function findLink(id: string): Promise<QrLink | undefined> {
   const sql = getDatabase();
   const rows = await sql`
-    SELECT id, owner_id AS "ownerId", target_url AS "targetUrl",
+    SELECT id, owner_id AS "ownerId", name, target_url AS "targetUrl",
            created_at AS "createdAt", expires_at AS "expiresAt",
            scans, last_scanned_at AS "lastScannedAt"
     FROM qr_links
@@ -80,15 +84,18 @@ export async function findLink(id: string): Promise<QrLink | undefined> {
 
 export async function createLink(
   ownerId: string,
+  name: string,
   targetUrl: string,
   expiresAt: string | null,
 ): Promise<QrLink> {
   const sql = getDatabase();
+  // Idempotent migration: add name column if it doesn't exist
+  await sql`ALTER TABLE qr_links ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''`;
   const id = randomBytes(16).toString("hex");
   const rows = await sql`
-    INSERT INTO qr_links (id, owner_id, target_url, expires_at)
-    VALUES (${id}, ${ownerId}, ${targetUrl}, ${expiresAt})
-    RETURNING id, owner_id AS "ownerId", target_url AS "targetUrl",
+    INSERT INTO qr_links (id, owner_id, name, target_url, expires_at)
+    VALUES (${id}, ${ownerId}, ${name}, ${targetUrl}, ${expiresAt})
+    RETURNING id, owner_id AS "ownerId", name, target_url AS "targetUrl",
               created_at AS "createdAt", expires_at AS "expiresAt",
               scans, last_scanned_at AS "lastScannedAt"
   `;
@@ -96,21 +103,52 @@ export async function createLink(
   return mapLink(rows[0]);
 }
 
+export async function updateLink(
+  id: string,
+  ownerId: string,
+  fields: { name?: string; expiresAt?: string | null },
+): Promise<QrLink | undefined> {
+  const sql = getDatabase();
+  if (fields.name !== undefined && fields.expiresAt !== undefined) {
+    const rows = await sql`
+      UPDATE qr_links
+      SET name = ${fields.name}, expires_at = ${fields.expiresAt}
+      WHERE id = ${id} AND owner_id = ${ownerId}
+      RETURNING id, owner_id AS "ownerId", name, target_url AS "targetUrl",
+                created_at AS "createdAt", expires_at AS "expiresAt",
+                scans, last_scanned_at AS "lastScannedAt"
+    `;
+    return rows[0] ? mapLink(rows[0]) : undefined;
+  }
+  if (fields.name !== undefined) {
+    const rows = await sql`
+      UPDATE qr_links
+      SET name = ${fields.name}
+      WHERE id = ${id} AND owner_id = ${ownerId}
+      RETURNING id, owner_id AS "ownerId", name, target_url AS "targetUrl",
+                created_at AS "createdAt", expires_at AS "expiresAt",
+                scans, last_scanned_at AS "lastScannedAt"
+    `;
+    return rows[0] ? mapLink(rows[0]) : undefined;
+  }
+  // expiresAt only
+  const rows = await sql`
+    UPDATE qr_links
+    SET expires_at = ${fields.expiresAt ?? null}
+    WHERE id = ${id} AND owner_id = ${ownerId}
+    RETURNING id, owner_id AS "ownerId", name, target_url AS "targetUrl",
+              created_at AS "createdAt", expires_at AS "expiresAt",
+              scans, last_scanned_at AS "lastScannedAt"
+  `;
+  return rows[0] ? mapLink(rows[0]) : undefined;
+}
+
 export async function updateExpiry(
   id: string,
   ownerId: string,
   expiresAt: string | null,
 ): Promise<QrLink | undefined> {
-  const sql = getDatabase();
-  const rows = await sql`
-    UPDATE qr_links
-    SET expires_at = ${expiresAt}
-    WHERE id = ${id} AND owner_id = ${ownerId}
-    RETURNING id, owner_id AS "ownerId", target_url AS "targetUrl",
-              created_at AS "createdAt", expires_at AS "expiresAt",
-              scans, last_scanned_at AS "lastScannedAt"
-  `;
-  return rows[0] ? mapLink(rows[0]) : undefined;
+  return updateLink(id, ownerId, { expiresAt });
 }
 
 export async function deleteLink(id: string, ownerId: string): Promise<boolean> {
@@ -129,7 +167,7 @@ export async function recordScan(id: string): Promise<QrLink | undefined> {
     UPDATE qr_links
     SET scans = scans + 1, last_scanned_at = NOW()
     WHERE id = ${id}
-    RETURNING id, owner_id AS "ownerId", target_url AS "targetUrl",
+    RETURNING id, owner_id AS "ownerId", name, target_url AS "targetUrl",
               created_at AS "createdAt", expires_at AS "expiresAt",
               scans, last_scanned_at AS "lastScannedAt"
   `;

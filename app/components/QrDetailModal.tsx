@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 type LinkItem = {
   id: string;
+  name: string;
   targetUrl: string;
   createdAt: string;
   expiresAt: string | null;
@@ -24,12 +25,35 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("es", { dateStyle: "medium" }).format(new Date(value));
 }
 
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function downloadFilename(link: LinkItem, format: DownloadFormat): string {
+  const slug = slugify(link.name);
+  if (slug) return `${slug}.${format}`;
+  try {
+    const hostname = new URL(link.targetUrl).hostname;
+    if (hostname) return `${hostname}.${format}`;
+  } catch { /* fall through */ }
+  return `nubi-qr-${link.id}.${format}`;
+}
+
 export default function QrDetailModal({ link, qrValue, createQrSvg, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [downloadFormat, setDownloadFormat] = useState<DownloadFormat>("png");
   const [exportSize, setExportSize] = useState("1024");
   const [copied, setCopied] = useState(false);
   const [dlError, setDlError] = useState("");
+
+  let hostname = link.targetUrl;
+  try { hostname = new URL(link.targetUrl).hostname; } catch { /* keep raw */ }
+  const displayTitle = link.name.trim() || hostname;
 
   // Render QR into canvas
   useEffect(() => {
@@ -74,7 +98,7 @@ export default function QrDetailModal({ link, qrValue, createQrSvg, onClose }: P
     const size = Number(exportSize);
     const svg = createQrSvg(qrValue, size, downloadFormat);
     const format = downloadFormat;
-    const filename = `nubi-link-${link.id}.${format}`;
+    const filename = downloadFilename(link, format);
     let blob: Blob;
     try {
       if (format === "svg") {
@@ -126,8 +150,6 @@ export default function QrDetailModal({ link, qrValue, createQrSvg, onClose }: P
   }
 
   const expired = Boolean(link.expiresAt && Date.now() >= Date.parse(link.expiresAt));
-  let hostname = link.targetUrl;
-  try { hostname = new URL(link.targetUrl).hostname; } catch { /* keep raw */ }
 
   return (
     <div
@@ -140,13 +162,13 @@ export default function QrDetailModal({ link, qrValue, createQrSvg, onClose }: P
         className="qr-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={`Detalles del QR de ${hostname}`}
+        aria-label={`Detalles del QR de ${displayTitle}`}
       >
         {/* Title bar */}
         <div className="qr-modal-titlebar">
           <div>
             <div className="section-kicker">DETALLE DEL CÓDIGO</div>
-            <h2 className="qr-modal-title">{hostname}</h2>
+            <h2 className="qr-modal-title">{displayTitle}</h2>
           </div>
           <button type="button" className="qr-modal-close" aria-label="Cerrar" onClick={onClose}>×</button>
         </div>

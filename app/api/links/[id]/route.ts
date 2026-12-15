@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { deleteLink, expiryFromDays, updateExpiry } from "@/lib/store";
+import { deleteLink, expiryFromDays, updateLink } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,12 +20,25 @@ export async function PATCH(
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Solicitud no válida." }, { status: 400 });
   }
-  const { expiresInDays } = body as Record<string, unknown>;
-  const expiresAt = expiryFromDays(expiresInDays);
-  if (expiresAt === undefined) {
-    return NextResponse.json({ error: "El vencimiento debe ser entre 1 y 3650 días." }, { status: 400 });
+  const { expiresInDays, name } = body as Record<string, unknown>;
+  const fields: { name?: string; expiresAt?: string | null } = {};
+  if (name !== undefined) {
+    if (typeof name !== "string") {
+      return NextResponse.json({ error: "El nombre debe ser texto." }, { status: 400 });
+    }
+    fields.name = name.slice(0, 100);
   }
-  const link = await updateExpiry(id, ownerId, expiresAt);
+  if (expiresInDays !== undefined) {
+    const expiresAt = expiryFromDays(expiresInDays);
+    if (expiresAt === undefined) {
+      return NextResponse.json({ error: "El vencimiento debe ser entre 1 y 3650 días." }, { status: 400 });
+    }
+    fields.expiresAt = expiresAt;
+  }
+  if (Object.keys(fields).length === 0) {
+    return NextResponse.json({ error: "Solicitud no válida." }, { status: 400 });
+  }
+  const link = await updateLink(id, ownerId, fields);
   if (!link) return NextResponse.json({ error: "No encontramos ese QR en tu biblioteca." }, { status: 404 });
   const { ownerId: _ownerId, ...publicLink } = link;
   return NextResponse.json(publicLink);

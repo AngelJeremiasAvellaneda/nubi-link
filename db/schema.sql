@@ -8,5 +8,7 @@ CREATE TABLE IF NOT EXISTS qr_links (
   last_scanned_at TIMESTAMPTZ
 );
 
+ALTER TABLE qr_links ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
+
 CREATE INDEX IF NOT EXISTS qr_links_owner_created_idx
   ON qr_links (owner_id, created_at DESC);
