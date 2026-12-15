@@ -348,6 +348,17 @@ a { color: inherit; }
 .url-input-wrap input::placeholder { color: #89849a; }
 .https-badge { padding: 4px 5px; color: #18433f; background: #b7dfb3; border: 1px solid #587b58; font: 8px var(--pixel); }
 .field-hint { margin: 7px 0 17px; color: #666174; font: 9px var(--pixel); }
+.create-flow-hint {
+  margin: 12px 0 8px;
+  padding: 9px 11px;
+  color: #56516a;
+  background: #f0edf8;
+  border: 1px solid #d6cce7;
+  border-left: 3px solid #9a80bc;
+  border-radius: 8px;
+  font: 10px/1.45 var(--sans);
+}
+.create-flow-hint.has-draft { background: #fff3df; border-color: #eed5ae; border-left-color: #dc9a56; }
 .control-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .select-wrap { position: relative; height: 35px; }
 .select-wrap select, .expiry-edit select {
@@ -443,6 +454,8 @@ a { color: inherit; }
 .preview-panel { position: relative; overflow: hidden; }
 .ready-indicator { display: flex; align-items: center; gap: 6px; color: #d7f0cc; font: 8px var(--pixel); letter-spacing: .4px; }
 .ready-indicator i { width: 7px; height: 7px; background: #7de389; border: 1px solid #224b34; }
+.ready-indicator.has-draft { color: #ffe0ad; }
+.ready-indicator.has-draft i { background: #e7aa5c; border-color: #785b3a; }
 .preview-stage {
   height: 239px;
   position: relative;
@@ -477,6 +490,21 @@ a { color: inherit; }
 .stage-orbit { position: absolute; width: 350px; height: 110px; border: 1px dashed #ffffff33; transform: rotate(-21deg); }
 .orbit-left { left: -170px; top: 60px; }.orbit-right { right: -170px; bottom: 6px; transform: rotate(30deg); }
 .preview-stage.has-qr .stage-glow { background: #ffdc7338; }
+.pending-preview-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 11px 0;
+  padding: 9px 11px;
+  color: #76512f;
+  background: #fff4e3;
+  border: 1px solid #eed3a5;
+  border-radius: 9px;
+  font: 11px/1.4 var(--sans);
+}
+.pending-preview-note>span { color: #d78a42; font-size: 15px; line-height: 1; }
+.pending-preview-note strong, .pending-preview-note small { display: block; }
+.pending-preview-note small { margin-top: 2px; color: #886b50; font-size: 10px; }
 .qr-canvas {
   position: relative;
   z-index: 1;
@@ -555,7 +583,6 @@ a { color: inherit; }
 .delete-link:hover:not(:disabled) { color: white; background: #c97e82; border-color: #b96c73; }
 .delete-link:disabled { opacity: .5; cursor: wait; }
 .delete-link svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
-.library-error { margin: 0 0 10px; padding: 9px 11px; color: #874c48; background: #fae5dc; border: 1px solid #ebc2b5; border-radius: 8px; font: 12px/1.4 var(--sans); }
 .empty-library { min-height: 125px; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #fbf0d1; background: #127672; border: 2px dashed #c1dba8; text-align: center; }
 .empty-library>span { color: #f8c857; font-size: 22px; }
 .empty-library strong { margin-top: 7px; font: 700 11px var(--pixel); }
@@ -1161,6 +1188,75 @@ body { color: #373449; font-size: 15px; line-height: 1.5; }
 .google-button-arrow { margin-left: auto; color: #9486a8; font: 17px var(--sans); }
 .login-privacy { margin-top: 15px; color: #777188; font: 10px var(--sans); }
 .login-privacy span { margin-right: 4px; color: #78a393; }
+.delete-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #37334b78;
+  backdrop-filter: blur(7px);
+  animation: loginFadeIn .2s ease-out both;
+}
+.delete-dialog {
+  width: min(420px, 100%);
+  padding: 25px;
+  color: #48435c;
+  background: linear-gradient(160deg, #fffdfa, #fff7f2);
+  border: 1px solid #fff;
+  border-radius: 20px;
+  box-shadow: 0 24px 80px #29223c55, 0 4px 0 #d9c8d7;
+  text-align: center;
+  animation: loginPopIn .28s cubic-bezier(.2,.8,.2,1) both;
+}
+.delete-dialog-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  color: #ad6269;
+  background: #ffebe8;
+  border: 1px solid #f1c9c4;
+  border-radius: 15px;
+}
+.delete-dialog-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.delete-kicker { color: #9c7374; font: 700 9px var(--sans); letter-spacing: 1px; }
+.delete-dialog h2 { margin: 7px 0 9px; color: #413b53; font: 700 22px var(--sans); }
+.delete-dialog>p { margin: 0; color: #6b6478; font: 13px/1.55 var(--sans); overflow-wrap: anywhere; }
+.delete-dialog>p strong { color: #4a455d; }
+.delete-warning {
+  margin-top: 15px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #825d36;
+  background: #fff3df;
+  border: 1px solid #f0dfc3;
+  border-radius: 9px;
+  font: 11px/1.4 var(--sans);
+}
+.delete-warning span { width: 17px; height: 17px; display: grid; place-items: center; color: #fff; background: #d79b51; border-radius: 50%; font-weight: 800; }
+.delete-error { margin-top: 11px !important; padding: 9px 10px; color: #8d4548 !important; background: #fff0ed; border: 1px solid #edc7c1; border-radius: 8px; }
+.delete-actions { display: flex; gap: 10px; margin-top: 19px; }
+.delete-actions button {
+  min-height: 42px;
+  flex: 1;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: 700 12px var(--sans);
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, background .15s;
+}
+.delete-actions button:focus-visible { outline: 3px solid #9a80bc; outline-offset: 2px; }
+.delete-actions button:disabled { opacity: .7; cursor: wait; }
+.delete-cancel { color: #5e5870; background: #f4f0f7; border: 1px solid #d9d1e2; }
+.delete-cancel:hover:not(:disabled) { background: #eae3f1; }
+.delete-confirm { display: flex; align-items: center; justify-content: center; gap: 8px; color: white; background: #b86570; border: 1px solid #a34f5b; box-shadow: 0 3px 0 #914550; }
+.delete-confirm:hover:not(:disabled) { transform: translateY(2px); background: #a95561; box-shadow: 0 1px 0 #914550; }
 @keyframes loginFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes loginPopIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 480px) {
@@ -1169,7 +1265,11 @@ body { color: #373449; font-size: 15px; line-height: 1.5; }
   .login-art { height: 145px; }
   .login-content { padding: 19px 20px 22px; }
   .login-content h2 { font-size: 24px; }
+  .delete-backdrop { padding: 14px; }
+  .delete-dialog { padding: 21px 17px; border-radius: 16px; }
+  .delete-dialog h2 { font-size: 20px; }
+  .delete-actions { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .login-backdrop, .login-window { animation: none; }
+  .login-backdrop, .login-window, .delete-backdrop, .delete-dialog { animation: none; }
 }

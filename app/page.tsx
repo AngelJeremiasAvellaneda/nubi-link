@@ -214,7 +214,8 @@ export default function Home() {
   const [loginError, setLoginError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [libraryError, setLibraryError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<LinkItem | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [expiryEdits, setExpiryEdits] = useState<Record<string, string>>({});
@@ -252,6 +253,18 @@ export default function Home() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [loginOpen]);
+
+  useEffect(() => {
+    if (!deleteTarget || deletingId === deleteTarget.id) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setDeleteTarget(null);
+        setDeleteError("");
+      }
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [deleteTarget, deletingId]);
 
   const refreshLinks = useCallback(async () => {
     let response: Response;
@@ -379,9 +392,21 @@ export default function Home() {
     }
   }
 
-  async function deleteUserLink(link: LinkItem) {
-    if (!window.confirm("¿Eliminar este QR? Su enlace dejará de funcionar y esta acción no se puede deshacer.")) return;
-    setLibraryError("");
+  function requestDeleteUserLink(link: LinkItem) {
+    setDeleteError("");
+    setDeleteTarget(link);
+  }
+
+  function closeDeleteDialog() {
+    if (deletingId) return;
+    setDeleteError("");
+    setDeleteTarget(null);
+  }
+
+  async function confirmDeleteUserLink() {
+    if (!deleteTarget || deletingId) return;
+    const link = deleteTarget;
+    setDeleteError("");
     setDeletingId(link.id);
     try {
       const response = await fetch(`/api/links/${link.id}`, { method: "DELETE" });
@@ -398,8 +423,9 @@ export default function Home() {
         setActiveLink(null);
         setQrValue("");
       }
+      setDeleteTarget(null);
     } catch (cause) {
-      setLibraryError(connectionMessage(cause));
+      setDeleteError(connectionMessage(cause));
     } finally {
       setDeletingId(null);
     }
@@ -555,7 +581,7 @@ export default function Home() {
           <form onSubmit={handleSubmit}>
             <label className="field-label" htmlFor="url">TU ENLACE</label>
             <div className="url-input-wrap"><span className="input-link-icon">↗</span><input id="url" type="url" placeholder="https://tu-sitio-increible.com" value={url} onChange={(event) => setUrl(event.target.value)} required /><span className="https-badge">HTTPS</span></div>
-            <p className="field-hint">Pega cualquier enlace. Nosotros nos encargamos del resto.</p>
+            <p className="field-hint">Pega el enlace de destino. El QR se genera al pulsar el botón de abajo.</p>
 
             <div className="control-grid">
               <div>
@@ -684,7 +710,24 @@ export default function Home() {
                 <p className="qr-design-hint">El texto está limitado a 18 caracteres para que no se salga del diseño.</p>
               </div>
             )}
-            <button type={ownerId ? "submit" : "button"} className="create-button" disabled={busy || sessionStatus === "loading"} onClick={!ownerId ? openLogin : undefined}>{busy ? <><span className="button-spinner" /> Creando magia...</> : ownerId ? <>Crear mi código <span>✦</span></> : <>Entrar con Google para guardar <span>↗</span></>}</button>
+            <p id="create-flow-hint" className={`create-flow-hint${url.trim() ? " has-draft" : ""}`} role="status">
+              {!ownerId
+                ? "Inicia sesión con Google para crear y guardar tu QR."
+                : url.trim()
+                  ? qrValue
+                    ? "Tienes un enlace nuevo. Pulsa «Crear este nuevo QR» para generar su vista previa."
+                    : "Enlace listo. Pulsa «Crear QR y ver vista previa» para generarlo."
+                  : qrValue
+                    ? "Escribe otro enlace y pulsa «Crear otro QR»; la vista previa actual no cambiará antes."
+                    : "El QR aparece en la vista previa solo después de pulsar el botón."}
+            </p>
+            <button type={ownerId ? "submit" : "button"} className="create-button" aria-describedby="create-flow-hint" disabled={busy || sessionStatus === "loading"} onClick={!ownerId ? openLogin : undefined}>
+              {busy
+                ? <><span className="button-spinner" /> Creando QR...</>
+                : ownerId
+                  ? <>{url.trim() ? qrValue ? "Crear este nuevo QR" : "Crear QR y ver vista previa" : qrValue ? "Crear otro QR" : "Crear QR y ver vista previa"} <span>✦</span></>
+                  : <>Entrar con Google para crear <span>↗</span></>}
+            </button>
             {error && <p className="error-message" role="alert">{error}</p>}
           </form>
 
@@ -694,13 +737,14 @@ export default function Home() {
         <section className="panel preview-panel">
           <div className="panel-heading">
             <div><div className="section-kicker">02 — TU CREACIÓN</div><h2>Vista previa</h2></div>
-            {qrValue && <span className="ready-indicator"><i /> LISTO PARA ESCANEAR</span>}
+            {qrValue && <span className={`ready-indicator${url.trim() ? " has-draft" : ""}`}><i /> {url.trim() ? "QR ANTERIOR" : "LISTO PARA ESCANEAR"}</span>}
           </div>
           <div className={`preview-stage ${qrValue ? "has-qr" : ""}`}>
             <div className="stage-glow" />
-            {qrValue ? <canvas ref={canvasRef} className="qr-canvas" aria-label="Vista previa del código QR" /> : <div className="empty-qr"><div className="empty-frame"><div className="empty-symbol">⌗</div><span>Tu QR aparecerá aquí</span></div><p>Un link basta para empezar<br />algo increíble.</p></div>}
+            {qrValue ? <canvas ref={canvasRef} className="qr-canvas" aria-label="Vista previa del código QR" /> : <div className="empty-qr"><div className="empty-frame"><div className="empty-symbol">⌗</div><span>Tu QR aparecerá aquí</span></div><p>Escribe un enlace y pulsa<br />«Crear QR» para generarlo.</p></div>}
             <span className="stage-orbit orbit-left" /><span className="stage-orbit orbit-right" />
           </div>
+          {qrValue && url.trim() && <div className="pending-preview-note" role="status"><span>✦</span><div><strong>Nuevo enlace sin generar</strong><small>La vista previa aún corresponde al QR anterior.</small></div></div>}
           {qrValue && <>
             <div className="short-link-row"><div><span>LINK PARA COMPARTIR</span><strong>{qrValue.replace(/^https?:\/\//, "")}</strong></div><button type="button" className="copy-button" onClick={copyLink}>{copied ? "✓ Copiado" : "Copiar link"}</button></div>
             <div className="export-options">
@@ -720,7 +764,6 @@ export default function Home() {
 
       <section className="library-section">
         <div className="library-heading"><div><div className="section-kicker">03 — TODO EN UN SOLO LUGAR</div><h2>Tu biblioteca <span>{links.length.toString().padStart(2, "0")}</span></h2></div><span className="refresh-label"><i /> ACTUALIZACIÓN EN VIVO</span></div>
-        {libraryError && <p className="library-error" role="alert">{libraryError}</p>}
         {links.length ? <div className="link-list">{links.map((link, index) => {
           const expired = Boolean(link.expiresAt && Date.now() >= Date.parse(link.expiresAt));
           const editValue = expiryEdits[link.id] ?? (link.expiresAt ? "30" : "never");
@@ -733,7 +776,7 @@ export default function Home() {
             <div className="expiry-edit"><select aria-label="Cambiar vencimiento" value={editValue} onChange={(event) => setExpiryEdits((values) => ({ ...values, [link.id]: event.target.value }))}><option value="never">Nunca vence</option><option value="7">7 días</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">1 año</option></select><button type="button" onClick={() => updateExpiry(link)}>Guardar</button></div>
             <div className="link-actions">
               <button type="button" className="open-link" aria-label="Ver QR" title="Ver QR" onClick={() => { setActiveLink(link); setQrValue(qrRedirectUrl(link.id)); window.scrollTo({ top: 0, behavior: "smooth" }); }}>↗</button>
-              <button type="button" className="delete-link" aria-label={`Eliminar QR de ${new URL(link.targetUrl).hostname}`} title="Eliminar QR" disabled={deletingId === link.id} onClick={() => void deleteUserLink(link)}>
+              <button type="button" className="delete-link" aria-label={`Eliminar QR de ${new URL(link.targetUrl).hostname}`} title="Eliminar QR" disabled={deletingId === link.id} onClick={() => requestDeleteUserLink(link)}>
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6.5h11l-.7 10H5.2l-.7-10ZM3 4h14M8 4V2.5h4V4m-3 5v4m2-4v4" /></svg>
               </button>
             </div>
@@ -742,6 +785,32 @@ export default function Home() {
       </section>
 
       <footer className="footer"><a className="brand footer-brand" href="#"><NextImage className="brand-logo" src={logoNubi} alt="" width={32} height={32} /><span>NUBI<span className="brand-light">.LINK</span></span></a><span>HECHO CON CARIÑO Y MUCHOS PÍXELES <span className="footer-heart">✦</span></span><span>Los QR no caducan por fecha si mantienes sus datos en el servidor.</span></footer>
+
+      {deleteTarget && (
+        <div
+          className="delete-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeDeleteDialog();
+          }}
+        >
+          <section className="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
+            <div className="delete-dialog-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.5h6V7m-8 0 1 13h8l1-13M10 10v7m4-7v7" /></svg>
+            </div>
+            <span className="delete-kicker">CONFIRMA ESTA ACCIÓN</span>
+            <h2 id="delete-title">¿Eliminar este QR?</h2>
+            <p id="delete-description">El enlace de <strong>{new URL(deleteTarget.targetUrl).hostname}</strong> dejará de funcionar y sus estadísticas se eliminarán.</p>
+            <div className="delete-warning"><span aria-hidden="true">!</span> Esta acción no se puede deshacer.</div>
+            {deleteError && <p className="delete-error" role="alert">{deleteError}</p>}
+            <div className="delete-actions">
+              <button type="button" className="delete-cancel" onClick={closeDeleteDialog} disabled={Boolean(deletingId)} autoFocus>Cancelar</button>
+              <button type="button" className="delete-confirm" onClick={() => void confirmDeleteUserLink()} disabled={Boolean(deletingId)}>
+                {deletingId === deleteTarget.id ? <><span className="button-spinner" /> Eliminando...</> : "Sí, eliminar QR"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {loginOpen && (
         <div
