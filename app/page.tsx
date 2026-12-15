@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import QRCode from "qrcode";
 import NextImage from "next/image";
 import { signIn, signOut, useSession } from "next-auth/react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import logoNubi from "./Assets/LogoNubi.png";
+import QrDetailModal from "./components/QrDetailModal";
 
 type LinkItem = {
   id: string;
@@ -25,7 +26,6 @@ const palettes = [
 type QrDesign =
   | "classic" | "soft" | "dots" | "micro"
   | "bitcoin" | "youtube" | "wifi" | "location" | "app" | "review" | "messenger" | "playlist";
-type DownloadFormat = "png" | "jpg" | "svg";
 
 type QrDesignOption = {
   id: QrDesign;
@@ -41,16 +41,16 @@ type QrDesignOption = {
 };
 
 const qrDesigns: QrDesignOption[] = [
-  { id: "classic", name: "Clásico" },
+  { id: "classic", name: "ClÃ¡sico" },
   { id: "soft", name: "Redondeado" },
   { id: "dots", name: "Puntos" },
-  { id: "micro", name: "Micro píxel" },
+  { id: "micro", name: "Micro pÃ­xel" },
   { id: "bitcoin", name: "Bitcoin", caption: "Pay in Bitcoin", frameColors: ["#f7941d", "#e36c18"], qrColors: ["#171717", "#ffffff"], finderColor: "#171717", moduleStyle: "square", finderStyle: "square" },
   { id: "youtube", name: "Video", caption: "Play video", frameColors: ["#f20b2b", "#101010"], qrColors: ["#111111", "#ffffff"], finderColor: "#e5092b", moduleStyle: "square", finderStyle: "rounded" },
   { id: "wifi", name: "Wi-Fi", caption: "Connect WIFI", frameColors: ["#55585b", "#d5d6d7"], qrColors: ["#282828", "#ffffff"], finderColor: "#303030", moduleStyle: "dots", finderStyle: "circle", captionColor: "#242424" },
-  { id: "location", name: "Ubicación", caption: "Find us", frameColors: ["#ed1744", "#850b27"], qrColors: ["#a30d2b", "#ffffff"], finderColor: "#b80d32", moduleStyle: "square", finderStyle: "rounded", captionFont: "cursive" },
+  { id: "location", name: "UbicaciÃ³n", caption: "Find us", frameColors: ["#ed1744", "#850b27"], qrColors: ["#a30d2b", "#ffffff"], finderColor: "#b80d32", moduleStyle: "square", finderStyle: "rounded", captionFont: "cursive" },
   { id: "app", name: "Descargar app", caption: "Download App", frameColors: ["#1878be", "#075090"], qrColors: ["#075090", "#ffffff"], finderColor: "#075090", moduleStyle: "dots", finderStyle: "rounded" },
-  { id: "review", name: "Reseña", caption: "Write a review", frameColors: ["#09a887", "#087b73"], qrColors: ["#075090", "#ffffff"], finderColor: "#075090", moduleStyle: "dots", finderStyle: "circle", captionFont: "cursive" },
+  { id: "review", name: "ReseÃ±a", caption: "Write a review", frameColors: ["#09a887", "#087b73"], qrColors: ["#075090", "#ffffff"], finderColor: "#075090", moduleStyle: "dots", finderStyle: "circle", captionFont: "cursive" },
   { id: "messenger", name: "Messenger", caption: "Facebook Messenger", frameColors: ["#ec5594", "#8354c8"], qrColors: ["#a93674", "#ffffff"], finderColor: "#8354c8", moduleStyle: "gradient", finderStyle: "rounded" },
   { id: "playlist", name: "Playlist", caption: "Listen Playlist", frameColors: ["#ef7145", "#c84b37"], qrColors: ["#b5462a", "#ffffff"], finderColor: "#b5462a", moduleStyle: "dots", finderStyle: "rounded" },
 ];
@@ -180,9 +180,9 @@ function colorContrast(foreground: string, background: string) {
 
 function connectionMessage(cause: unknown) {
   if (cause instanceof TypeError) {
-    return "No se pudo conectar con el servidor. Inicia la app con «npm run dev» y vuelve a intentarlo.";
+    return "No se pudo conectar con el servidor. Inicia la app con Â«npm run devÂ» y vuelve a intentarlo.";
   }
-  return cause instanceof Error ? cause.message : "Algo salió mal. Inténtalo otra vez.";
+  return cause instanceof Error ? cause.message : "Algo saliÃ³ mal. IntÃ©ntalo otra vez.";
 }
 
 function qrRedirectUrl(id: string) {
@@ -205,11 +205,11 @@ export default function Home() {
   const [frameCaption, setFrameCaption] = useState("");
   const [frameStartColor, setFrameStartColor] = useState("#fb2442");
   const [frameEndColor, setFrameEndColor] = useState("#a90022");
-  const [exportSize, setExportSize] = useState("1024");
-  const [downloadFormat, setDownloadFormat] = useState<DownloadFormat>("png");
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [activeLink, setActiveLink] = useState<LinkItem | null>(null);
   const [qrValue, setQrValue] = useState("");
+  const [modalLink, setModalLink] = useState<LinkItem | null>(null);
+  const [modalQrValue, setModalQrValue] = useState("");
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -238,8 +238,8 @@ export default function Home() {
 
     setLoginError(
       authError === "OAuthSignin"
-        ? "No pudimos iniciar la conexión con Google. Revisa la configuración OAuth e inténtalo otra vez."
-        : "No se pudo completar el acceso con Google. Inténtalo otra vez.",
+        ? "No pudimos iniciar la conexiÃ³n con Google. Revisa la configuraciÃ³n OAuth e intÃ©ntalo otra vez."
+        : "No se pudo completar el acceso con Google. IntÃ©ntalo otra vez.",
     );
     setLoginOpen(true);
     window.history.replaceState(window.history.state, "", window.location.pathname);
@@ -278,7 +278,7 @@ export default function Home() {
       throw new Error(
         body && typeof body === "object" && "error" in body && typeof body.error === "string"
           ? body.error
-          : "No pudimos cargar tus códigos.",
+          : "No pudimos cargar tus cÃ³digos.",
       );
     }
     setLinks((await response.json()) as LinkItem[]);
@@ -318,7 +318,7 @@ export default function Home() {
       URL.revokeObjectURL(objectUrl);
     };
     image.onerror = () => {
-      if (!cancelled) setError("No se pudo dibujar el diseño del QR. Inténtalo otra vez.");
+      if (!cancelled) setError("No se pudo dibujar el diseÃ±o del QR. IntÃ©ntalo otra vez.");
       URL.revokeObjectURL(objectUrl);
     };
     image.src = objectUrl;
@@ -335,7 +335,7 @@ export default function Home() {
     setError("");
     setCopied(false);
     if (!ownerId) {
-      setError("Inicia sesión con Google para crear y guardar tus QR.");
+      setError("Inicia sesiÃ³n con Google para crear y guardar tus QR.");
       return;
     }
     setBusy(true);
@@ -356,9 +356,21 @@ export default function Home() {
       const body = (await response.json()) as LinkItem | { error: string };
       if (!response.ok) throw new Error("error" in body ? body.error : "No se pudo crear el QR.");
       const created = body as LinkItem;
+      const redirectUrl = qrRedirectUrl(created.id);
       setActiveLink(created);
-      setQrValue(qrRedirectUrl(created.id));
+      setQrValue(redirectUrl);
+      // Open detail modal for the newly created QR
+      setModalLink(created);
+      setModalQrValue(redirectUrl);
+      // Reset form fields
       setUrl("");
+      setExpiry("never");
+      setQrColor(palettes[0].dark);
+      setBackgroundColor(palettes[0].light);
+      setQrDesign("classic");
+      setFrameCaption("");
+      setFrameStartColor("#fb2442");
+      setFrameEndColor("#a90022");
       await refreshLinks();
     } catch (cause) {
       setError(connectionMessage(cause));
@@ -431,63 +443,15 @@ export default function Home() {
     }
   }
 
-  async function download() {
-    if (!qrValue) return;
-    setError("");
-    const size = Number(exportSize);
-    const svg = createQrSvg(qrValue, palette, qrDesign, size, frameCaption, [frameStartColor, frameEndColor]);
-    const format = downloadFormat;
-    const filename = `nubi-link-${qrDesign}-${activeLink?.id ?? "codigo"}.${format}`;
-    let blob: Blob;
-
-    try {
-      if (format === "svg") {
-        blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-      } else {
-        const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-        try {
-          const image = new Image();
-          await new Promise<void>((resolve, reject) => {
-            image.onload = () => resolve();
-            image.onerror = () => reject(new Error("No se pudo preparar la imagen para descargar."));
-            image.src = svgUrl;
-          });
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Tu navegador no permite exportar esta imagen.");
-          context.fillStyle = "#ffffff";
-          context.fillRect(0, 0, size, size);
-          context.drawImage(image, 0, 0, size, size);
-          const mime = format === "png" ? "image/png" : "image/jpeg";
-          blob = await new Promise<Blob>((resolve, reject) => {
-            canvas.toBlob(
-              (result) => result ? resolve(result) : reject(new Error("No se pudo generar el archivo.")),
-              mime,
-              0.95,
-            );
-          });
-        } finally {
-          URL.revokeObjectURL(svgUrl);
-        }
-      }
-      const fileUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = fileUrl;
-      anchor.download = filename;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
-    } catch (cause) {
-      setError(connectionMessage(cause));
-    }
-  }
-
   async function copyLink() {
     if (!qrValue) return;
     await navigator.clipboard.writeText(qrValue);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
+  }
+
+  function createQrSvgForModal(value: string, outputSize: number) {
+    return createQrSvg(value, palette, qrDesign, outputSize, frameCaption, [frameStartColor, frameEndColor]);
   }
 
   const totalScans = links.reduce((total, link) => total + link.scans, 0);
@@ -523,81 +487,81 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="sparkle">✳</span> TU LINK, LISTO PARA COMPARTIR</div>
+          <div className="eyebrow"><span className="sparkle">âœ³</span> TU LINK, LISTO PARA COMPARTIR</div>
           <h1>UN LINK,<br /><span>MIL PIXELES.</span></h1>
-          <p>Un QR con personalidad para cada rincón de internet.<br className="desktop-break" /> Diseña, comparte y mira quién lo descubre.</p>
-          <a className="hero-cta" href="#creator">▸ CREAR UN CÓDIGO <span>↘</span></a>
-          <div className="hero-sticker"><span>✦</span> HECHO A TU ESTILO</div>
+          <p>Un QR con personalidad para cada rincÃ³n de internet.<br className="desktop-break" /> DiseÃ±a, comparte y mira quiÃ©n lo descubre.</p>
+          <a className="hero-cta" href="#creator">â–¸ CREAR UN CÃ“DIGO <span>â†˜</span></a>
+          <div className="hero-sticker"><span>âœ¦</span> HECHO A TU ESTILO</div>
         </div>
-        <div className="hero-object" aria-label="Ilustración de una computadora retro mostrando un código QR">
-          <span className="pixel-star star-a">✦</span><span className="pixel-star star-b">✳</span>
+        <div className="hero-object" aria-label="IlustraciÃ³n de una computadora retro mostrando un cÃ³digo QR">
+          <span className="pixel-star star-a">âœ¦</span><span className="pixel-star star-b">âœ³</span>
           <div className="sunburst" />
           <div className="crt-computer">
             <div className="crt-monitor"><div className="crt-screen">
-              <div className="screen-sky"><span className="screen-cloud">☁</span><div className="screen-sun" /></div>
+              <div className="screen-sky"><span className="screen-cloud">â˜</span><div className="screen-sun" /></div>
               <div className="screen-hill hill-back" /><div className="screen-hill hill-front" />
-              <div className="screen-folder"><span>⌑</span><small>MI QR.HTML</small></div>
-              <span className="screen-cursor">↖</span>
-              <div className="screen-taskbar"><span>⊞ Inicio</span><i>12:00</i></div>
+              <div className="screen-folder"><span>âŒ‘</span><small>MI QR.HTML</small></div>
+              <span className="screen-cursor">â†–</span>
+              <div className="screen-taskbar"><span>âŠž Inicio</span><i>12:00</i></div>
             </div></div>
             <div className="monitor-controls"><span /><i /><i /></div>
             <div className="monitor-neck" />
             <div className="monitor-base" />
-            <div className="retro-keyboard"><div className="key-row">▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰</div><div className="key-row">▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰</div><div className="key-row">▰ ▰ ▰ ▰ ▰ ▰ ▰ ▰</div></div>
+            <div className="retro-keyboard"><div className="key-row">â–° â–° â–° â–° â–° â–° â–° â–° â–° â–° â–°</div><div className="key-row">â–° â–° â–° â–° â–° â–° â–° â–° â–°</div><div className="key-row">â–° â–° â–° â–° â–° â–° â–° â–°</div></div>
           </div>
           <span className="computer-shadow" />
         </div>
       </section>
 
       <section className="welcome-strip">
-        <span className="hello-icon">☻</span><strong>¡HOLA!</strong>
-        <p>Diseño con historia.<br />Magia para compartir.</p><span className="strip-divider" />
-        <span className="strip-badge"><b>▣</b> HECHO PARA<br />COMPARTIR</span>
-        <span className="strip-badge"><b>↗</b> LISTO PARA<br />ESCANEAR</span>
-        <span className="strip-badge"><b>∞</b> SIN FECHA DE<br />VENCIMIENTO</span>
+        <span className="hello-icon">â˜»</span><strong>Â¡HOLA!</strong>
+        <p>DiseÃ±o con historia.<br />Magia para compartir.</p><span className="strip-divider" />
+        <span className="strip-badge"><b>â–£</b> HECHO PARA<br />COMPARTIR</span>
+        <span className="strip-badge"><b>â†—</b> LISTO PARA<br />ESCANEAR</span>
+        <span className="strip-badge"><b>âˆž</b> SIN FECHA DE<br />VENCIMIENTO</span>
       </section>
 
       <section className="stats-row" aria-label="Resumen de escaneos">
         <article className="stat-card">
-          <div className="stat-icon mint">◉</div><div>          <span className="stat-label">ESCANEOS TOTALES</span><strong>{totalScans.toLocaleString("es")}</strong></div>
-          <span className="stat-caption">en todos tus códigos</span>
+          <div className="stat-icon mint">â—‰</div><div>          <span className="stat-label">ESCANEOS TOTALES</span><strong>{totalScans.toLocaleString("es")}</strong></div>
+          <span className="stat-caption">en todos tus cÃ³digos</span>
         </article>
         <article className="stat-card">
-          <div className="stat-icon violet">⌁</div><div><span className="stat-label">CÓDIGOS CREADOS</span><strong>{links.length}</strong></div>
+          <div className="stat-icon violet">âŒ</div><div><span className="stat-label">CÃ“DIGOS CREADOS</span><strong>{links.length}</strong></div>
           <span className="stat-caption">listos para compartir</span>
         </article>
         <article className="stat-card highlight-stat">
-          <div className="stat-icon peach">↗</div><div><span className="stat-label">MÁS POPULAR</span><strong className="popular-value">{topLink ? `${topLink.scans} escaneos` : "Aún por descubrir"}</strong></div>
-          <span className="stat-caption">{topLink ? new URL(topLink.targetUrl).hostname : "tu próximo gran QR"}</span>
+          <div className="stat-icon peach">â†—</div><div><span className="stat-label">MÃS POPULAR</span><strong className="popular-value">{topLink ? `${topLink.scans} escaneos` : "AÃºn por descubrir"}</strong></div>
+          <span className="stat-caption">{topLink ? new URL(topLink.targetUrl).hostname : "tu prÃ³ximo gran QR"}</span>
         </article>
       </section>
 
       <div className="workspace-grid">
         <section className="panel creator-panel" id="creator">
           <div className="panel-heading">
-            <div><div className="section-kicker">01 — EMPIEZA AQUÍ</div><h2>Crea tu QR</h2></div>
+            <div><div className="section-kicker">01 â€” EMPIEZA AQUÃ</div><h2>Crea tu QR</h2></div>
             <span className="window-controls"><i /><i /><i /></span>
           </div>
           <form onSubmit={handleSubmit}>
             <label className="field-label" htmlFor="url">TU ENLACE</label>
-            <div className="url-input-wrap"><span className="input-link-icon">↗</span><input id="url" type="url" placeholder="https://tu-sitio-increible.com" value={url} onChange={(event) => setUrl(event.target.value)} required /><span className="https-badge">HTTPS</span></div>
-            <p className="field-hint">Pega el enlace de destino. El QR se genera al pulsar el botón de abajo.</p>
+            <div className="url-input-wrap"><span className="input-link-icon">â†—</span><input id="url" type="url" placeholder="https://tu-sitio-increible.com" value={url} onChange={(event) => setUrl(event.target.value)} required /><span className="https-badge">HTTPS</span></div>
+            <p className="field-hint">Pega el enlace de destino. El QR se genera al pulsar el botÃ³n de abajo.</p>
 
             <div className="control-grid">
               <div>
                 <label className="field-label" htmlFor="expiry">FECHA DE VENCIMIENTO</label>
-                <div className="select-wrap"><select id="expiry" value={expiry} onChange={(event) => setExpiry(event.target.value)}><option value="never">∞ &nbsp; Nunca vence</option><option value="7">7 días</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">1 año</option></select><span>⌄</span></div>
+                <div className="select-wrap"><select id="expiry" value={expiry} onChange={(event) => setExpiry(event.target.value)}><option value="never">âˆž &nbsp; Nunca vence</option><option value="7">7 dÃ­as</option><option value="30">30 dÃ­as</option><option value="90">90 dÃ­as</option><option value="365">1 aÃ±o</option></select><span>âŒ„</span></div>
               </div>
             </div>
             <p className="expiry-note">
               {expiry === "never"
                 ? "No vence por fecha; depende de que el servidor conserve el enlace y sus datos."
-                : "Este QR dejará de redirigir cuando se cumpla el plazo seleccionado."}
+                : "Este QR dejarÃ¡ de redirigir cuando se cumpla el plazo seleccionado."}
             </p>
 
             <div className="custom-colors">
               <label className="color-control" htmlFor="qr-color">
-                <span className="field-label">COLOR DE LOS MÓDULOS</span>
+                <span className="field-label">COLOR DE LOS MÃ“DULOS</span>
                 <span className="color-input-wrap">
                   <input id="qr-color" type="color" value={qrColor} onChange={(event) => setQrColor(event.target.value)} />
                   <code>{qrColor.toUpperCase()}</code>
@@ -637,12 +601,12 @@ export default function Home() {
             </div>
             <p className={`color-contrast-note ${hasReadableColors ? "good" : "warning"}`} role="status">
               {hasReadableColors
-                ? `Buen contraste para escanear · ${qrContrast.toFixed(1)}:1`
-                : "Elige un QR más oscuro y un fondo claro para facilitar el escaneo."}
+                ? `Buen contraste para escanear Â· ${qrContrast.toFixed(1)}:1`
+                : "Elige un QR mÃ¡s oscuro y un fondo claro para facilitar el escaneo."}
             </p>
             <div className="qr-design-picker-wrap">
               <span className="field-label">FORMA DEL QR</span>
-              <div className="qr-design-picker" role="group" aria-label="Diseño de los módulos del código QR">
+              <div className="qr-design-picker" role="group" aria-label="DiseÃ±o de los mÃ³dulos del cÃ³digo QR">
                 {qrDesigns.map((item) => (
                   <button
                     key={item.id}
@@ -673,7 +637,7 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-              <p className="qr-design-hint">Cada plantilla trae sus colores, módulos, localizadores y logo; puedes ajustar el color de los módulos arriba.</p>
+              <p className="qr-design-hint">Cada plantilla trae sus colores, mÃ³dulos, localizadores y logo; puedes ajustar el color de los mÃ³dulos arriba.</p>
             </div>
             {isThemedDesign && (
               <div className="themed-design-controls">
@@ -693,98 +657,85 @@ export default function Home() {
                 </label>
                 <div className="frame-color-controls">
                   <label className="color-control" htmlFor="frame-start-color">
-                    <span className="field-label">DEGRADADO · INICIO</span>
+                    <span className="field-label">DEGRADADO Â· INICIO</span>
                     <span className="color-input-wrap">
                       <input id="frame-start-color" type="color" value={frameStartColor} onChange={(event) => setFrameStartColor(event.target.value)} />
                       <code>{frameStartColor.toUpperCase()}</code>
                     </span>
                   </label>
                   <label className="color-control" htmlFor="frame-end-color">
-                    <span className="field-label">DEGRADADO · FIN</span>
+                    <span className="field-label">DEGRADADO Â· FIN</span>
                     <span className="color-input-wrap">
                       <input id="frame-end-color" type="color" value={frameEndColor} onChange={(event) => setFrameEndColor(event.target.value)} />
                       <code>{frameEndColor.toUpperCase()}</code>
                     </span>
                   </label>
                 </div>
-                <p className="qr-design-hint">El texto está limitado a 18 caracteres para que no se salga del diseño.</p>
+                <p className="qr-design-hint">El texto estÃ¡ limitado a 18 caracteres para que no se salga del diseÃ±o.</p>
               </div>
             )}
             <p id="create-flow-hint" className={`create-flow-hint${url.trim() ? " has-draft" : ""}`} role="status">
               {!ownerId
-                ? "Inicia sesión con Google para crear y guardar tu QR."
+                ? "Inicia sesiÃ³n con Google para crear y guardar tu QR."
                 : url.trim()
                   ? qrValue
-                    ? "Tienes un enlace nuevo. Pulsa «Crear este nuevo QR» para generar su vista previa."
-                    : "Enlace listo. Pulsa «Crear QR y ver vista previa» para generarlo."
+                    ? "Tienes un enlace nuevo. Pulsa Â«Crear este nuevo QRÂ» para generar su vista previa."
+                    : "Enlace listo. Pulsa Â«Crear QR y ver vista previaÂ» para generarlo."
                   : qrValue
-                    ? "Escribe otro enlace y pulsa «Crear otro QR»; la vista previa actual no cambiará antes."
-                    : "El QR aparece en la vista previa solo después de pulsar el botón."}
+                    ? "Escribe otro enlace y pulsa Â«Crear otro QRÂ»; la vista previa actual no cambiarÃ¡ antes."
+                    : "El QR aparece en la vista previa solo despuÃ©s de pulsar el botÃ³n."}
             </p>
             <button type={ownerId ? "submit" : "button"} className="create-button" aria-describedby="create-flow-hint" disabled={busy || sessionStatus === "loading"} onClick={!ownerId ? openLogin : undefined}>
               {busy
                 ? <><span className="button-spinner" /> Creando QR...</>
                 : ownerId
-                  ? <>{url.trim() ? qrValue ? "Crear este nuevo QR" : "Crear QR y ver vista previa" : qrValue ? "Crear otro QR" : "Crear QR y ver vista previa"} <span>✦</span></>
-                  : <>Entrar con Google para crear <span>↗</span></>}
+                  ? <>{url.trim() ? qrValue ? "Crear este nuevo QR" : "Crear QR y ver vista previa" : qrValue ? "Crear otro QR" : "Crear QR y ver vista previa"} <span>âœ¦</span></>
+                  : <>Entrar con Google para crear <span>â†—</span></>}
             </button>
             {error && <p className="error-message" role="alert">{error}</p>}
           </form>
 
-          <div className="trust-note"><span>♧</span> Tus QR son tuyos. Sin marcas de agua, siempre.</div>
+          <div className="trust-note"><span>â™§</span> Tus QR son tuyos. Sin marcas de agua, siempre.</div>
         </section>
 
         <section className="panel preview-panel">
           <div className="panel-heading">
-            <div><div className="section-kicker">02 — TU CREACIÓN</div><h2>Vista previa</h2></div>
+            <div><div className="section-kicker">02 â€” TU CREACIÃ“N</div><h2>Vista previa</h2></div>
             {qrValue && <span className={`ready-indicator${url.trim() ? " has-draft" : ""}`}><i /> {url.trim() ? "QR ANTERIOR" : "LISTO PARA ESCANEAR"}</span>}
           </div>
           <div className={`preview-stage ${qrValue ? "has-qr" : ""}`}>
             <div className="stage-glow" />
-            {qrValue ? <canvas ref={canvasRef} className="qr-canvas" aria-label="Vista previa del código QR" /> : <div className="empty-qr"><div className="empty-frame"><div className="empty-symbol">⌗</div><span>Tu QR aparecerá aquí</span></div><p>Escribe un enlace y pulsa<br />«Crear QR» para generarlo.</p></div>}
+            {qrValue ? <canvas ref={canvasRef} className="qr-canvas" aria-label="Vista previa del cÃ³digo QR" /> : <div className="empty-qr"><div className="empty-frame"><div className="empty-symbol">âŒ—</div><span>Tu QR aparecerÃ¡ aquÃ­</span></div><p>Escribe un enlace y pulsa<br />Â«Crear QRÂ» para generarlo.</p></div>}
             <span className="stage-orbit orbit-left" /><span className="stage-orbit orbit-right" />
           </div>
-          {qrValue && url.trim() && <div className="pending-preview-note" role="status"><span>✦</span><div><strong>Nuevo enlace sin generar</strong><small>La vista previa aún corresponde al QR anterior.</small></div></div>}
-          {qrValue && <>
-            <div className="short-link-row"><div><span>LINK PARA COMPARTIR</span><strong>{qrValue.replace(/^https?:\/\//, "")}</strong></div><button type="button" className="copy-button" onClick={copyLink}>{copied ? "✓ Copiado" : "Copiar link"}</button></div>
-            <div className="export-options">
-              <label>
-                <span className="field-label">FORMATO</span>
-                <div className="select-wrap"><select value={downloadFormat} onChange={(event) => setDownloadFormat(event.target.value as DownloadFormat)} aria-label="Formato de descarga"><option value="png">PNG · fondo nítido</option><option value="jpg">JPG · ligero</option><option value="svg">SVG · vectorial</option></select><span>⌄</span></div>
-              </label>
-              <label>
-                <span className="field-label">TAMAÑO</span>
-                <div className="select-wrap"><select value={exportSize} onChange={(event) => setExportSize(event.target.value)} aria-label="Tamaño de descarga"><option value="512">512 × 512 px</option><option value="1024">1024 × 1024 px</option><option value="1600">1600 × 1600 px</option><option value="2048">2048 × 2048 px</option></select><span>⌄</span></div>
-              </label>
-            </div>
-            <button type="button" className="download-button" onClick={() => void download()}>↓ Descargar QR · {downloadFormat.toUpperCase()}</button>
-          </>}
+          {qrValue && url.trim() && <div className="pending-preview-note" role="status"><span>âœ¦</span><div><strong>Nuevo enlace sin generar</strong><small>La vista previa aÃºn corresponde al QR anterior.</small></div></div>}
+          {qrValue && <div className="short-link-row"><div><span>LINK PARA COMPARTIR</span><strong>{qrValue.replace(/^https?:\/\//, "")}</strong></div><button type="button" className="copy-button" onClick={copyLink}>{copied ? "\u2713 Copiado" : "Copiar link"}</button></div>}
         </section>
       </div>
 
       <section className="library-section">
-        <div className="library-heading"><div><div className="section-kicker">03 — TODO EN UN SOLO LUGAR</div><h2>Tu biblioteca <span>{links.length.toString().padStart(2, "0")}</span></h2></div><span className="refresh-label"><i /> ACTUALIZACIÓN EN VIVO</span></div>
+        <div className="library-heading"><div><div className="section-kicker">03 â€” TODO EN UN SOLO LUGAR</div><h2>Tu biblioteca <span>{links.length.toString().padStart(2, "0")}</span></h2></div><span className="refresh-label"><i /> ACTUALIZACIÃ“N EN VIVO</span></div>
         {links.length ? <div className="link-list">{links.map((link, index) => {
           const expired = Boolean(link.expiresAt && Date.now() >= Date.parse(link.expiresAt));
           const editValue = expiryEdits[link.id] ?? (link.expiresAt ? "30" : "never");
           return <article className="link-card" key={link.id}>
             <div className="link-index">{String(index + 1).padStart(2, "0")}</div>
-            <div className={`mini-qr mini-${index % 4}`}><span>⌗</span></div>
+            <div className={`mini-qr mini-${index % 4}`}><span>âŒ—</span></div>
             <div className="link-info"><strong>{new URL(link.targetUrl).hostname}</strong><span>{link.targetUrl}</span></div>
             <div className="link-scans"><strong>{link.scans.toLocaleString("es")}</strong><span>ESCANEOS</span></div>
-            <div className="link-expiry"><span className={expired ? "expired-text" : ""}>{expired ? "Vencido" : link.expiresAt ? `Vence ${formatDate(link.expiresAt)}` : "No vence"}</span><small>{link.lastScannedAt ? `Último: ${formatDate(link.lastScannedAt)}` : `Creado ${formatDate(link.createdAt)}`}</small></div>
-            <div className="expiry-edit"><select aria-label="Cambiar vencimiento" value={editValue} onChange={(event) => setExpiryEdits((values) => ({ ...values, [link.id]: event.target.value }))}><option value="never">Nunca vence</option><option value="7">7 días</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">1 año</option></select><button type="button" onClick={() => updateExpiry(link)}>Guardar</button></div>
+            <div className="link-expiry"><span className={expired ? "expired-text" : ""}>{expired ? "Vencido" : link.expiresAt ? `Vence ${formatDate(link.expiresAt)}` : "No vence"}</span><small>{link.lastScannedAt ? `Ãšltimo: ${formatDate(link.lastScannedAt)}` : `Creado ${formatDate(link.createdAt)}`}</small></div>
+            <div className="expiry-edit"><select aria-label="Cambiar vencimiento" value={editValue} onChange={(event) => setExpiryEdits((values) => ({ ...values, [link.id]: event.target.value }))}><option value="never">Nunca vence</option><option value="7">7 dÃ­as</option><option value="30">30 dÃ­as</option><option value="90">90 dÃ­as</option><option value="365">1 aÃ±o</option></select><button type="button" onClick={() => updateExpiry(link)}>Guardar</button></div>
             <div className="link-actions">
-              <button type="button" className="open-link" aria-label="Ver QR" title="Ver QR" onClick={() => { setActiveLink(link); setQrValue(qrRedirectUrl(link.id)); window.scrollTo({ top: 0, behavior: "smooth" }); }}>↗</button>
+              <button type="button" className="open-link" aria-label="Ver QR" title="Ver QR" onClick={() => { setModalLink(link); setModalQrValue(qrRedirectUrl(link.id)); }}>{"\u2197"}</button>
               <button type="button" className="delete-link" aria-label={`Eliminar QR de ${new URL(link.targetUrl).hostname}`} title="Eliminar QR" disabled={deletingId === link.id} onClick={() => requestDeleteUserLink(link)}>
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6.5h11l-.7 10H5.2l-.7-10ZM3 4h14M8 4V2.5h4V4m-3 5v4m2-4v4" /></svg>
               </button>
             </div>
           </article>;
-        })}</div> : <div className="empty-library"><span>✧</span><strong>{ownerId ? "Tu historia empieza con un QR." : "Inicia sesión para guardar tus QR."}</strong><p>{ownerId ? "Crea tu primer código y aquí verás cuántas personas lo descubren." : "Entra con Google para crear tu biblioteca personal."}</p>{!ownerId && <button type="button" className="empty-login-button" onClick={openLogin}>Entrar con Google</button>}</div>}
+        })}</div> : <div className="empty-library"><span>âœ§</span><strong>{ownerId ? "Tu historia empieza con un QR." : "Inicia sesiÃ³n para guardar tus QR."}</strong><p>{ownerId ? "Crea tu primer cÃ³digo y aquÃ­ verÃ¡s cuÃ¡ntas personas lo descubren." : "Entra con Google para crear tu biblioteca personal."}</p>{!ownerId && <button type="button" className="empty-login-button" onClick={openLogin}>Entrar con Google</button>}</div>}
       </section>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><NextImage className="brand-logo" src={logoNubi} alt="" width={32} height={32} /><span>NUBI<span className="brand-light">.LINK</span></span></a><span>HECHO CON CARIÑO Y MUCHOS PÍXELES <span className="footer-heart">✦</span></span><span>Los QR no caducan por fecha si mantienes sus datos en el servidor.</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><NextImage className="brand-logo" src={logoNubi} alt="" width={32} height={32} /><span>NUBI<span className="brand-light">.LINK</span></span></a><span>HECHO CON CARIÃ‘O Y MUCHOS PÃXELES <span className="footer-heart">âœ¦</span></span><span>Los QR no caducan por fecha si mantienes sus datos en el servidor.</span></footer>
 
       {deleteTarget && (
         <div
@@ -797,15 +748,15 @@ export default function Home() {
             <div className="delete-dialog-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.5h6V7m-8 0 1 13h8l1-13M10 10v7m4-7v7" /></svg>
             </div>
-            <span className="delete-kicker">CONFIRMA ESTA ACCIÓN</span>
-            <h2 id="delete-title">¿Eliminar este QR?</h2>
-            <p id="delete-description">El enlace de <strong>{new URL(deleteTarget.targetUrl).hostname}</strong> dejará de funcionar y sus estadísticas se eliminarán.</p>
-            <div className="delete-warning"><span aria-hidden="true">!</span> Esta acción no se puede deshacer.</div>
+            <span className="delete-kicker">CONFIRMA ESTA ACCIÃ“N</span>
+            <h2 id="delete-title">Â¿Eliminar este QR?</h2>
+            <p id="delete-description">El enlace de <strong>{new URL(deleteTarget.targetUrl).hostname}</strong> dejarÃ¡ de funcionar y sus estadÃ­sticas se eliminarÃ¡n.</p>
+            <div className="delete-warning"><span aria-hidden="true">!</span> Esta acciÃ³n no se puede deshacer.</div>
             {deleteError && <p className="delete-error" role="alert">{deleteError}</p>}
             <div className="delete-actions">
               <button type="button" className="delete-cancel" onClick={closeDeleteDialog} disabled={Boolean(deletingId)} autoFocus>Cancelar</button>
               <button type="button" className="delete-confirm" onClick={() => void confirmDeleteUserLink()} disabled={Boolean(deletingId)}>
-                {deletingId === deleteTarget.id ? <><span className="button-spinner" /> Eliminando...</> : "Sí, eliminar QR"}
+                {deletingId === deleteTarget.id ? <><span className="button-spinner" /> Eliminando...</> : "SÃ­, eliminar QR"}
               </button>
             </div>
           </section>
@@ -822,24 +773,24 @@ export default function Home() {
           <section className="login-window" role="dialog" aria-modal="true" aria-labelledby="login-title">
             <div className="login-titlebar">
               <span className="login-window-dots" aria-hidden="true"><i /><i /><i /></span>
-              <span>Nubi.link · tu espacio creativo</span>
-              <button type="button" aria-label="Cerrar ventana" onClick={() => setLoginOpen(false)}>×</button>
+              <span>Nubi.link Â· tu espacio creativo</span>
+              <button type="button" aria-label="Cerrar ventana" onClick={() => setLoginOpen(false)}>Ã—</button>
             </div>
             <div className="login-art" aria-hidden="true">
-              <span className="login-spark login-spark-one">✦</span>
-              <span className="login-spark login-spark-two">✳</span>
+              <span className="login-spark login-spark-one">âœ¦</span>
+              <span className="login-spark login-spark-two">âœ³</span>
               <div className="login-cloud login-cloud-one" />
               <div className="login-cloud login-cloud-two" />
               <div className="login-art-card">
                 <div className="login-qr-art"><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                <span>tu próximo gran QR</span>
+                <span>tu prÃ³ximo gran QR</span>
               </div>
               <div className="login-art-orbit" />
             </div>
             <div className="login-content">
               <span className="login-kicker">UN LUGAR SOLO TUYO</span>
               <h2 id="login-title">Tus ideas<br />listas para compartir.</h2>
-              <p>Entra para guardar tus códigos, cambiar su vencimiento y descubrir cuántas personas los escanean.</p>
+              <p>Entra para guardar tus cÃ³digos, cambiar su vencimiento y descubrir cuÃ¡ntas personas los escanean.</p>
               {loginError && <p className="login-error" role="alert">{loginError}</p>}
               <button type="button" className="google-login-button" onClick={() => void signIn("google", { callbackUrl: "/" })}>
                 <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -849,12 +800,21 @@ export default function Home() {
                   <path fill="#34A853" d="M24 48c6.4 0 11.8-2.1 15.7-5.8l-7.5-5.8c-2.1 1.4-4.8 2.2-8.2 2.2-6.3 0-11.6-4-13.5-9.5l-7.9 6.1C6.5 43.1 14.6 48 24 48Z" transform="translate(0 -5)" />
                 </svg>
                 <span>Continuar con Google</span>
-                <span className="google-button-arrow" aria-hidden="true">↗</span>
+                <span className="google-button-arrow" aria-hidden="true">â†—</span>
               </button>
-              <div className="login-privacy"><span>✦</span> Tus QR y estadísticas son privados y tuyos.</div>
+              <div className="login-privacy"><span>âœ¦</span> Tus QR y estadÃ­sticas son privados y tuyos.</div>
             </div>
           </section>
         </div>
+      )}
+
+      {modalLink && modalQrValue && (
+        <QrDetailModal
+          link={modalLink}
+          qrValue={modalQrValue}
+          createQrSvg={createQrSvgForModal}
+          onClose={() => { setModalLink(null); setModalQrValue(""); }}
+        />
       )}
     </main>
   );

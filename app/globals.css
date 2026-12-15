@@ -1273,3 +1273,186 @@ body { color: #373449; font-size: 15px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
   .login-backdrop, .login-window, .delete-backdrop, .delete-dialog { animation: none; }
 }
+
+/* ── QR Detail Modal ─────────────────────────────────────────────── */
+.qr-modal-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #37334b78;
+  backdrop-filter: blur(7px);
+  animation: loginFadeIn .2s ease-out both;
+}
+
+.qr-modal {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: #fffaf3;
+  border: 1px solid #fff;
+  border-radius: 20px;
+  box-shadow: 0 24px 80px #29223c55, 0 4px 0 #c6b7d4;
+  animation: loginPopIn .28s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.qr-modal-titlebar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #35435e;
+  background: linear-gradient(90deg, #b8c9ed, #d3c7e9 65%, #b6dadd);
+  border-bottom: 1px solid #d5c9d9;
+  border-radius: 20px 20px 0 0;
+}
+
+.qr-modal-title {
+  margin: 3px 0 0;
+  font: 700 18px var(--sans);
+  letter-spacing: 0;
+}
+
+.qr-modal-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  color: #786881;
+  background: #fff9f3a8;
+  border: 1px solid #cdbccc;
+  border-radius: 9px;
+  font: 22px/1 var(--sans);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.qr-modal-close:hover { color: #fff; background: #cc8e8d; }
+.qr-modal-close:focus-visible { outline: 3px solid #8e78ad; outline-offset: 2px; }
+
+.qr-modal-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px;
+  padding: 22px 22px 26px;
+}
+
+.qr-modal-preview {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.qr-modal-canvas {
+  width: 200px !important;
+  height: 200px !important;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px #4e426533, 4px 4px 0 #c6b7d4;
+  image-rendering: auto;
+}
+
+.qr-modal-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qr-modal-info-block { min-width: 0; }
+
+.qr-modal-url {
+  display: block;
+  margin-top: 4px;
+  color: #648f92;
+  font: 12px/1.4 var(--sans);
+  word-break: break-all;
+  text-decoration: underline;
+  text-decoration-color: #94c5c8;
+}
+.qr-modal-url:hover { color: #496e79; }
+
+.qr-modal-link-row {
+  margin-top: 4px;
+  padding-top: 0 !important;
+  border-bottom: none !important;
+}
+
+.qr-modal-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+.qr-modal-stat {
+  padding: 10px 12px;
+  background: #f5f0fa;
+  border: 1px solid #d9d0e5;
+  border-radius: 10px;
+}
+
+.qr-modal-stat-value {
+  display: block;
+  color: #3d394f;
+  font: 700 15px var(--sans);
+}
+
+.qr-modal-stat-label {
+  display: block;
+  margin-top: 3px;
+  color: #7a748a;
+  font: 700 9px var(--sans);
+  letter-spacing: .5px;
+}
+
+.qr-modal-download-section { min-width: 0; }
+
+.qr-modal-download-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.qr-modal-download-controls .select-wrap {
+  flex: 1 1 130px;
+  height: 38px;
+}
+
+.qr-modal-dl-button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  color: #fff;
+  background: linear-gradient(110deg, #8978a8, #719e9b);
+  border: 1px solid #718b8e;
+  border-radius: 8px;
+  box-shadow: 0 3px 0 #c7b9d4;
+  font: 700 12px var(--sans);
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.qr-modal-dl-button:hover { transform: translateY(2px); box-shadow: 0 1px 0 #c7b9d4; }
+.qr-modal-dl-button:focus-visible { outline: 3px solid #8e78ad; outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .qr-modal-body {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .qr-modal-preview { justify-content: flex-start; }
+  .qr-modal-canvas { width: 160px !important; height: 160px !important; }
+  .qr-modal-title { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-modal-backdrop, .qr-modal { animation: none; }
+}
